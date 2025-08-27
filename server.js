@@ -1,7 +1,10 @@
 import express from "express";
 import cors from "cors";
+import dotenv from "dotenv";
 import apiRoutes from "./api/v1/notes.js";
+import { connectMongo } from "./config/mongo.js";
 
+dotenv.config();
 const app = express();
 
 const corsOptions = {
@@ -23,7 +26,7 @@ app.use((req, res, next) => {
   error.status = 404;
   next(error);
 });
-// Centralized error handleing middleware
+// Centralized error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(err.status || 500).json({
@@ -33,7 +36,14 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = 3001;
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT} ✅ 🙌`);
-});
+(async () => {
+  try {
+    await connectMongo();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT} ✅ 🙌`);
+    });
+  } catch (err) {
+    console.error("💔 Startup error:", err);
+    process.exit(1);
+  }
+})();
